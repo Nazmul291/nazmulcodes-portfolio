@@ -28,6 +28,7 @@ const CORE_ROUTES: CoreRoute[] = [
   { path: '/terms',         priority: '0.7',  changefreq: 'monthly' },
   { path: '/projects',       priority: '0.7',  changefreq: 'monthly' },
   { path: '/services',       priority: '0.7',  changefreq: 'monthly' },
+  { path: '/codespress/',    priority: '0.8',  changefreq: 'monthly' },
 ];
 
 /** Escape any XML special characters in a URL just in case. */
