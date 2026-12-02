@@ -47,6 +47,16 @@ model Redirect {
   @@map("redirects")
 }
 
+model WaitlistEntry {
+  id        String   @id @default(cuid())
+  email     String
+  list      String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([email, list])
+  @@map("waitlist_entries")
+}
+
 model Subscriber {
   id        String   @id @default(uuid())
   email     String   @unique
