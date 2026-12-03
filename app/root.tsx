@@ -5,6 +5,7 @@ import {
   Outlet,
   Scripts,
   ScrollRestoration,
+  useLocation,
   useNavigation,
   useRouteError,
 } from "@remix-run/react";
@@ -16,6 +17,14 @@ import "~/styles/variables.css";
 import "~/styles/base.css";
 import "~/styles/components.css";
 import "~/styles/animations.css";
+
+const ADSENSE_SRC =
+  "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3337739847756959";
+const ADSENSE_SCRIPT_ID = "adsbygoogle-js";
+
+// Product documentation pages that must not load ads.
+const AD_FREE_PATHS = new Set(["/codespress", "/codespress/"]);
+const isAdFreePath = (pathname: string) => AD_FREE_PATHS.has(pathname);
 
 const schemaGraph = {
   "@context": "https://schema.org",
@@ -224,7 +233,6 @@ export const meta: MetaFunction = ({ error }) => {
     { title: "NazmulCodes | Senior Shopify Expert, App Developer & Custom Theme Architect" },
     { name: "google-adsense-account", content: "ca-pub-3337739847756959" },
     { name: "naver-site-verification", content: "6d6b8020e11e505e8b2f69771bc6d31b6136636d" },
-    { name: "viewport", content: "width=device-width, initial-scale=1.0" },
     {
       name: "description",
       content:
@@ -366,6 +374,22 @@ export default function App() {
   const navigation = useNavigation();
   const isNavigating = navigation.state === "loading";
 
+  const { pathname } = useLocation();
+  // Decided once from the landing URL so React never re-renders the tag on client navigation.
+  const [renderAdScript] = useState(() => !isAdFreePath(pathname));
+
+  // Landing on an ad-free page and then navigating elsewhere: script tags React adds after
+  // hydration never execute, so load AdSense manually the first time an ad-enabled page shows.
+  useEffect(() => {
+    if (isAdFreePath(pathname) || document.getElementById(ADSENSE_SCRIPT_ID)) return;
+    const script = document.createElement("script");
+    script.id = ADSENSE_SCRIPT_ID;
+    script.src = ADSENSE_SRC;
+    script.async = true;
+    script.crossOrigin = "anonymous";
+    document.head.appendChild(script);
+  }, [pathname]);
+
   const toggleTheme = () => {
     const nextTheme = theme === "dark" ? "light" : "dark";
     setTheme(nextTheme);
@@ -383,13 +407,16 @@ export default function App() {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(schemaGraph) }}
           suppressHydrationWarning
         />
-        <script
-          type="text/javascript"
-          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3337739847756959"
-          crossOrigin="anonymous"
-          async
-          suppressHydrationWarning
-        />
+        {renderAdScript && (
+          <script
+            id={ADSENSE_SCRIPT_ID}
+            type="text/javascript"
+            src={ADSENSE_SRC}
+            crossOrigin="anonymous"
+            async
+            suppressHydrationWarning
+          />
+        )}
       </head>
       <body>
         {isNavigating && <NavigationLoadingOverlay />}

@@ -400,12 +400,12 @@ export default function CodesPressPage() {
               <article id="docs-install" className="glass-card cp-doc cp-anchor">
                 <h3>Install the theme</h3>
                 <p>
-                  <strong>From the theme directory:</strong> go to <Path>Appearance &gt; Themes &gt; Add New</Path>,
+                  <strong>From the theme directory:</strong> go to <Path>Appearance &gt; Themes &gt; Add Theme</Path>,
                   search for “CodesPress”, then click Install and Activate.{' '}
                   {!CODESPRESS_WPORG_LIVE && <PendingPill />}
                 </p>
                 <p>
-                  <strong>From a zip file:</strong> go to <Path>Appearance &gt; Themes &gt; Add New</Path>, click
+                  <strong>From a zip file:</strong> go to <Path>Appearance &gt; Themes &gt; Add Theme</Path>, click
                   Upload Theme, choose the CodesPress zip file, then click Install Now and Activate.
                 </p>
                 <p>
