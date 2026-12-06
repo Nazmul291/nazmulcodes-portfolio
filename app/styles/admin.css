@@ -962,3 +962,137 @@
   margin: 0;
   min-width: 220px;
 }
+
+/* ── Image uploads and video blocks in the blog editor ───────────────────── */
+.admin-url-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+}
+
+.admin-url-row > .admin-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-upload {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.35rem;
+  max-width: 50%;
+}
+
+.admin-upload-error {
+  font-size: 0.78rem;
+  color: var(--accent-rose);
+  text-align: right;
+}
+
+.admin-field-hint {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin: 0.4rem 0 0;
+}
+
+.admin-field-hint--error {
+  color: var(--accent-rose);
+}
+
+.admin-cover-preview {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+  aspect-ratio: 1200 / 630;
+  object-fit: cover;
+  margin-top: 0.75rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-tertiary);
+}
+
+.admin-video-preview {
+  max-width: 480px;
+}
+
+.admin-video-preview .article-video {
+  margin: 0;
+}
+
+.admin-spin {
+  animation: admin-spin 0.9s linear infinite;
+}
+
+@keyframes admin-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-spin {
+    animation: none;
+  }
+}
+
+/* An Image block with no image yet: shown here only, left out of the live post. */
+.admin-block-placeholder-badge {
+  margin: 0 auto 0 0.5rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--accent-amber);
+  background: color-mix(in srgb, var(--accent-amber) 12%, transparent);
+}
+
+.admin-image-placeholder {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.25rem;
+  border: 2px dashed var(--border-medium);
+  border-radius: var(--radius-md);
+  background: var(--bg-tertiary);
+  color: var(--text-muted);
+}
+
+.admin-image-placeholder > svg {
+  flex-shrink: 0;
+}
+
+.admin-image-placeholder p {
+  flex: 1;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.85rem;
+}
+
+.admin-image-placeholder strong {
+  color: var(--text-primary);
+}
+
+@media (max-width: 600px) {
+  .admin-url-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-upload {
+    max-width: none;
+    align-items: flex-start;
+  }
+
+  .admin-upload-error {
+    text-align: left;
+  }
+
+  .admin-image-placeholder {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Copy, Check, Info, AlertTriangle, Lightbulb } from 'lucide-react';
 import type { ContentBlock } from '~/types/blog';
 import { InlineText } from './InlineText';
+import { VideoEmbed } from './VideoEmbed';
 
 /**
  * Renders an array of ContentBlock objects into sequential JSX elements.
@@ -90,6 +91,8 @@ export function BlockRenderer({ blocks }: BlockRendererProps) {
             return <CalloutBlockComponent key={index} block={block} />;
 
           case 'image':
+            // An image placeholder (no source yet) is only shown in the admin editor.
+            if (!block.url.trim()) return null;
             return (
               <figure
                 key={index}
@@ -195,6 +198,9 @@ export function BlockRenderer({ blocks }: BlockRendererProps) {
                 )}
               </figure>
             );
+
+          case 'video':
+            return <VideoEmbed key={index} url={block.url} title={block.title} caption={block.caption} />;
 
           default:
             return null;

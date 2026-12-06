@@ -1420,6 +1420,84 @@
   font-style: italic;
 }
 
+/* Article videos (video content block, see VideoEmbed.tsx) */
+.article-video {
+  margin: 2rem 0;
+}
+
+.article-video-frame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: #000;
+}
+
+.article-video--vertical .article-video-frame {
+  aspect-ratio: 9 / 16;
+  max-width: 360px;
+  margin: 0 auto;
+}
+
+.article-video-frame iframe,
+.article-video-frame video,
+.article-video-poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.article-video-poster {
+  display: block;
+  cursor: pointer;
+}
+
+.article-video-poster img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.article-video-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 68px;
+  height: 48px;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  background: rgba(8, 12, 20, 0.78);
+  color: #fff;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+  transition: background var(--transition-fast), transform var(--transition-fast);
+}
+
+.article-video-poster:hover .article-video-play,
+.article-video-poster:focus-visible .article-video-play {
+  background: #e5332a;
+  transform: translate(-50%, -50%) scale(1.06);
+}
+
+.article-video-poster:focus-visible {
+  outline: 3px solid var(--accent-emerald);
+  outline-offset: -3px;
+}
+
+.article-video figcaption {
+  margin-top: 0.75rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  text-align: center;
+  font-style: italic;
+}
+
 .pro-tip-box {
   display: flex;
   gap: 0.85rem;

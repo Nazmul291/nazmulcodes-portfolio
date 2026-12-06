@@ -85,6 +85,15 @@ export interface ImageBlock {
   caption?: string;
 }
 
+/** A video hosted elsewhere (YouTube, Vimeo, …) or a direct video file link. See app/utils/video.ts. */
+export interface VideoBlock {
+  type: 'video';
+  url: string;
+  /** Shown to screen readers and used as the iframe title. */
+  title?: string;
+  caption?: string;
+}
+
 export interface ListBlock {
   type: 'list';
   style: 'bullet' | 'ordered';
@@ -106,7 +115,8 @@ export type ContentBlock =
   | CalloutBlock
   | ImageBlock
   | ListBlock
-  | TableBlock;
+  | TableBlock
+  | VideoBlock;
 
 /** Blog post as stored in SQLite and used by admin CMS routes. */
 export interface DbBlogPost {

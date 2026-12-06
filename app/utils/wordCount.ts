@@ -28,6 +28,8 @@ export function countBlockWords(blocks: ContentBlock[]): number {
       case 'list':
         return total + block.items.reduce((sum, item) => sum + countWords(item), 0);
       case 'image':
+        return block.url.trim() ? total + countWords(block.caption ?? '') : total;
+      case 'video':
         return total + countWords(block.caption ?? '');
       case 'table':
         return (

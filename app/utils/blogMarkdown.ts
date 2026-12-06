@@ -103,7 +103,8 @@ export function blockToMarkdown(block: ContentBlock): string {
       const alt = oneLine(block.alt).replace(/[[\]]/g, '\\$&');
       const url = block.url.trim().replace(/\s/g, '%20').replace(/[()]/g, (c) => encodeURIComponent(c));
       const caption = block.caption?.trim() ? ` ${JSON.stringify(oneLine(block.caption))}` : '';
-      return `![${alt}](${url}${caption})`;
+      // An image placeholder has no source: ![alt]() or ![alt](<> "caption").
+      return `![${alt}](${url || (caption ? '<>' : '')}${caption})`;
     }
 
     case 'list': {
@@ -121,6 +122,16 @@ export function blockToMarkdown(block: ContentBlock): string {
     case 'table': {
       const table = tableToMarkdown(block.headers, block.rows);
       return block.caption?.trim() ? `${table}\n\n${TABLE_CAPTION_PREFIX}${oneLine(block.caption)}` : table;
+    }
+
+    case 'video': {
+      // A link on its own line. The import turns any line holding only a video link into a Video block.
+      const url = block.url.trim().replace(/\s/g, '%20').replace(/[()<>]/g, (c) => encodeURIComponent(c));
+      const title = block.title?.trim() ? oneLine(block.title) : '';
+      const caption = block.caption?.trim() ? oneLine(block.caption) : '';
+      if (!title && !caption) return `<${url}>`;
+      const text = (title || url).replace(/[[\]\\]/g, '\\$&');
+      return `[${text}](${url}${caption ? ` ${JSON.stringify(caption)}` : ''})`;
     }
   }
 }

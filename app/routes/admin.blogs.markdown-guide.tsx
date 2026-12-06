@@ -4,6 +4,7 @@ import { ArrowLeft, Download, FileDown, FileUp } from 'lucide-react';
 import { requireAdmin } from '~/session.server';
 import { BLOG_MARKDOWN_TEMPLATE } from '~/data/blogMarkdownTemplate';
 import { BLOG_CATEGORIES } from '~/utils/blogMarkdown';
+import { SUPPORTED_VIDEO_SOURCES } from '~/utils/video';
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   await requireAdmin(request);
@@ -17,7 +18,7 @@ const FRONT_MATTER = [
   ['category', `One of: ${BLOG_CATEGORIES.join(', ')}.`],
   ['tags', 'A list like ["Shopify", "Liquid"], or Shopify, Liquid.'],
   ['readTime', 'For example "6 min read".'],
-  ['coverImage', 'Full image URL. Optional.'],
+  ['coverImage', 'Full image URL, or a path to an image you select together with the file (see Images below). Optional: leave it empty, or write placeholder, to add a cover later.'],
   ['published', 'true or false. Importing never saves on its own; the post goes live only when you click Save Now.'],
 ];
 
@@ -44,8 +45,18 @@ const BLOCKS: { block: string; how: string; example: string }[] = [
   },
   {
     block: 'Image',
-    how: 'One image per line. The text in quotes becomes the caption.',
-    example: '![Alt text for screen readers](https://example.com/photo.webp "Caption")',
+    how: 'One image per line. The text in quotes becomes the caption. Use a full URL, or a path like ./images/photo.webp and select that image together with the .md file when importing: it is uploaded to image storage and the path is replaced with its new URL.',
+    example: '![Alt text for screen readers](./images/photo.webp "Caption")',
+  },
+  {
+    block: 'Image placeholder',
+    how: 'An image with no address, or with the word placeholder, keeps a spot for an image you will add later. The editor shows it as an upload box. The live site leaves it out until an image is added. A local path that was not selected with the .md file also becomes a placeholder.',
+    example: '![Alt text for the image to come]()\n\n![Alt text](placeholder "Caption")',
+  },
+  {
+    block: 'Video',
+    how: `A video link on its own line: ${SUPPORTED_VIDEO_SOURCES}. The platform is detected from the link. Write it as [title](link "caption") to add a title and caption.`,
+    example: 'https://www.youtube.com/watch?v=VIDEO_ID\n\n[Theme editor tour](https://vimeo.com/123456789 "Caption")',
   },
   {
     block: 'Callout',
@@ -192,6 +203,16 @@ export default function MarkdownGuide() {
             it as a plain character, for example <code>\*</code>.
           </li>
           <li>Links to other websites open in a new tab. Links to nazmulcodes.org open in the same tab.</li>
+          <li>
+            Images are stored in your own image storage (Cloudflare R2). Uploaded images get a new address under
+            media.nazmulcodes.org. Images from other websites can be copied there with{' '}
+            <strong>Copy external images to storage</strong> in the editor.
+          </li>
+          <li>
+            Image placeholders and posts without a cover never show an empty box on the live site. Upload the image in
+            the editor whenever it is ready.
+          </li>
+          <li>Videos are never uploaded. The post keeps the link and plays the video from its own platform.</li>
           <li>Nested lists are flattened into one level.</li>
           <li>Horizontal rules (---) and raw HTML have no matching block and are skipped. The import message lists them.</li>
           <li>Files up to 1 MB can be imported.</li>

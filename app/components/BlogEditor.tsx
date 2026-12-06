@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useCallback, useRef, useEffect, useMemo, useId } from 'react';
 import { Form, useNavigation, Link, useNavigate } from '@remix-run/react';
 import {
   Plus,
@@ -21,11 +21,25 @@ import {
   Download,
   BookOpen,
   X,
+  Video as VideoIcon,
+  CloudUpload,
+  Loader2,
 } from 'lucide-react';
-import type { ContentBlock, DbBlogPost, TableBlock } from '~/types/blog';
+import type { ContentBlock, DbBlogPost, TableBlock, VideoBlock } from '~/types/blog';
 import type { AdjacentAdminPost } from '~/models/blog.server';
 import { BLOG_CATEGORIES, markdownFileName, postToMarkdown } from '~/utils/blogMarkdown';
 import { markdownToPost } from '~/utils/blogMarkdownImport';
+import { IMAGE_UPLOAD_ACCEPT, isImageUploadType } from '~/utils/imageUpload';
+import {
+  copyImageUrl,
+  fetchMediaSettings,
+  isExternalImageUrl,
+  uploadImageFile,
+  type MediaSettings,
+} from '~/utils/imageUploadClient';
+import { SUPPORTED_VIDEO_SOURCES, parseVideoUrl } from '~/utils/video';
+import { ImageUploadButton } from './ImageUploadButton';
+import { VideoEmbed } from './VideoEmbed';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -49,6 +63,7 @@ const AVAILABLE_BLOCKS = [
   { type: 'code' as const, icon: <Code size={14} />, label: 'Code' },
   { type: 'callout' as const, icon: <AlertCircle size={14} />, label: 'Callout' },
   { type: 'image' as const, icon: <Image size={14} />, label: 'Image' },
+  { type: 'video' as const, icon: <VideoIcon size={14} />, label: 'Video' },
   { type: 'list' as const, icon: <List size={14} />, label: 'List' },
   { type: 'table' as const, icon: <Table size={14} />, label: 'Table' },
 ] as const;
@@ -103,8 +118,30 @@ function createBlockInstance(type: ContentBlock['type']): ContentBlock {
       return { type: 'list', style: 'bullet', items: [''] };
     case 'table':
       return { type: 'table', headers: ['Column 1', 'Column 2'], rows: [['', '']], caption: '' };
+    case 'video':
+      return { type: 'video', url: '', title: '', caption: '' };
   }
 }
+
+/** An image path relative to the Markdown file (./images/hero.png), not a web address or site path. */
+function isLocalImageRef(url: string | undefined): url is string {
+  const ref = url?.trim();
+  return Boolean(ref) && !/^(?:[a-z][a-z0-9+.-]*:|\/\/|\/|#)/i.test(ref!);
+}
+
+/** The selected file a Markdown image path points to, matched by file name. */
+function findImageFile(ref: string, files: File[]): File | undefined {
+  let path = ref.trim().split(/[?#]/)[0];
+  try {
+    path = decodeURIComponent(path);
+  } catch {
+    // Keep the path as written.
+  }
+  const name = path.split('/').pop()?.toLowerCase();
+  return files.find((file) => file.name.toLowerCase() === name);
+}
+
+const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
 function describeBlocks(blocks: ContentBlock[]): string {
   const counts = new Map<string, number>();
@@ -121,6 +158,50 @@ function downloadTextFile(fileName: string, text: string) {
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// ─── Video block editor ───────────────────────────────────────────────────────
+
+function VideoBlockEditor({ block, onChange }: { block: VideoBlock; onChange: (block: VideoBlock) => void }) {
+  const video = parseVideoUrl(block.url);
+  const hasUrl = Boolean(block.url.trim());
+  const statusId = useId();
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+      <input
+        className="admin-input"
+        value={block.url}
+        onChange={(e) => onChange({ ...block, url: e.target.value })}
+        placeholder="Video link: https://www.youtube.com/watch?v=…"
+        aria-describedby={statusId}
+        aria-invalid={hasUrl && !video}
+      />
+      <p id={statusId} className={`admin-field-hint${hasUrl && !video ? ' admin-field-hint--error' : ''}`} role="status">
+        {!hasUrl
+          ? `Paste a link from ${SUPPORTED_VIDEO_SOURCES}.`
+          : video
+            ? `${video.label}${video.vertical ? ' (Short, shown upright)' : ''} detected.`
+            : `Not a supported video link. Use ${SUPPORTED_VIDEO_SOURCES}.`}
+      </p>
+      <input
+        className="admin-input"
+        value={block.title ?? ''}
+        onChange={(e) => onChange({ ...block, title: e.target.value })}
+        placeholder="Video title (for screen readers, optional)..."
+      />
+      <input
+        className="admin-input"
+        value={block.caption ?? ''}
+        onChange={(e) => onChange({ ...block, caption: e.target.value })}
+        placeholder="Caption (optional)..."
+      />
+      {video && (
+        <div className="admin-video-preview">
+          <VideoEmbed url={block.url} title={block.title} />
+        </div>
+      )}
+    </div>
+  );
 }
 
 // ─── Table block editor ───────────────────────────────────────────────────────
@@ -411,6 +492,18 @@ export function BlogEditor({ post, errors, adjacentPosts, successMessage }: Blog
   const [showAddMenu, setShowAddMenu] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [importNotice, setImportNotice] = useState<ImportNotice | null>(null);
+  const [importing, setImporting] = useState(false);
+  const [copyingImages, setCopyingImages] = useState(false);
+
+  // ── Image storage (Cloudflare R2) ────────────────────────────────────────
+  const [media, setMedia] = useState<MediaSettings>({ configured: false, publicUrl: null });
+  useEffect(() => {
+    let active = true;
+    void fetchMediaSettings().then((settings) => active && setMedia(settings));
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // ── Dirty-state tracking ─────────────────────────────────────────────────
   const initialSnapshot = useRef<FormSnapshot>(
@@ -486,7 +579,25 @@ export function BlogEditor({ post, errors, adjacentPosts, successMessage }: Blog
 
   // ── Markdown import / export ──────────────────────────────────────────────
   // Markdown is only a file format here: the post is still saved as content blocks.
-  const handleImportFile = async (file: File) => {
+  // Selected files: one .md file, plus any images it uses by a relative path (![](./images/hero.png)).
+  // Those images are uploaded to image storage and their paths replaced with the uploaded URLs.
+  const handleImportFiles = async (files: File[]) => {
+    const markdownFiles = files.filter((f) => /\.(md|markdown)$/i.test(f.name) || f.type === 'text/markdown');
+    const imageFiles = files.filter((f) => !markdownFiles.includes(f) && isImageUploadType(f.type));
+    const otherFiles = files.filter((f) => !markdownFiles.includes(f) && !imageFiles.includes(f));
+
+    if (markdownFiles.length !== 1) {
+      setImportNotice({
+        kind: 'error',
+        message: markdownFiles.length
+          ? 'Select only one .md file at a time (together with its images, if any).'
+          : 'Select a .md file. To upload its images, select them together with it.',
+        warnings: [],
+      });
+      return;
+    }
+    const [file] = markdownFiles;
+
     if (file.size > MAX_IMPORT_BYTES) {
       setImportNotice({ kind: 'error', message: `${file.name} is larger than 1 MB. Split it into smaller posts.`, warnings: [] });
       return;
@@ -501,7 +612,8 @@ export function BlogEditor({ post, errors, adjacentPosts, successMessage }: Blog
       return;
     }
 
-    const { meta, blocks: imported, warnings } = result;
+    const { meta, warnings } = result;
+    let imported = result.blocks;
     if (!imported.length && !meta.title) {
       setImportNotice({ kind: 'error', message: `${file.name} has no content to import.`, warnings });
       return;
@@ -519,6 +631,62 @@ export function BlogEditor({ post, errors, adjacentPosts, successMessage }: Blog
     }
 
     const notes = [...warnings];
+    if (otherFiles.length) {
+      notes.push(`Skipped ${otherFiles.map((f) => f.name).join(', ')}: not a Markdown file or a JPEG, PNG, WebP, AVIF or GIF image.`);
+    }
+
+    // Images the file refers to by a relative path.
+    let cover = meta.coverImage;
+    const localRefs = [
+      ...new Set([
+        ...(isLocalImageRef(cover) ? [cover.trim()] : []),
+        ...imported.flatMap((b) => (b.type === 'image' && isLocalImageRef(b.url) ? [b.url.trim()] : [])),
+      ]),
+    ];
+    // Each local path becomes its uploaded URL, or '' (a placeholder to upload into later).
+    const uploaded = new Map<string, string>();
+    const usedFiles = new Set<File>();
+
+    if (localRefs.length) {
+      if (!media.configured) {
+        localRefs.forEach((ref) => uploaded.set(ref, ''));
+        notes.push(`Image storage is not set up, so ${plural(localRefs.length, 'local image')} became ${localRefs.length === 1 ? 'a placeholder' : 'placeholders'}: ${localRefs.join(', ')}.`);
+      } else {
+        setImporting(true);
+        try {
+          for (const [i, ref] of localRefs.entries()) {
+            const match = findImageFile(ref, imageFiles);
+            if (!match) {
+              uploaded.set(ref, '');
+              notes.push(`${ref} was not among the selected files, so it became a placeholder. Upload the image in its block, or import again with the file selected.`);
+              continue;
+            }
+            usedFiles.add(match);
+            setImportNotice({ kind: 'success', message: `Uploading image ${i + 1} of ${localRefs.length} (${match.name})…`, warnings: [] });
+            try {
+              uploaded.set(ref, await uploadImageFile(match));
+            } catch (error) {
+              uploaded.set(ref, '');
+              notes.push(`${match.name} was not uploaded, so it became a placeholder: ${error instanceof Error ? error.message : 'upload failed'}`);
+            }
+          }
+        } finally {
+          setImporting(false);
+        }
+      }
+      imported = imported.map((b) => (b.type === 'image' && uploaded.has(b.url.trim()) ? { ...b, url: uploaded.get(b.url.trim())! } : b));
+      if (cover && uploaded.has(cover.trim())) cover = uploaded.get(cover.trim());
+    }
+    const uploadedCount = [...uploaded.values()].filter(Boolean).length;
+    const placeholders = imported.filter((b) => b.type === 'image' && !b.url.trim()).length;
+    if (placeholders) {
+      notes.push(`${plural(placeholders, 'image placeholder')} waiting for an image. Placeholders are hidden on the live site until you upload an image into them.`);
+    }
+    const unused = imageFiles.filter((f) => !usedFiles.has(f));
+    if (unused.length && media.configured) {
+      notes.push(`Not used in the file, so not uploaded: ${unused.map((f) => f.name).join(', ')}.`);
+    }
+
     if (meta.title !== undefined) handleTitleChange(meta.title);
     if (meta.slug) {
       setSlug(meta.slug);
@@ -531,17 +699,66 @@ export function BlogEditor({ post, errors, adjacentPosts, successMessage }: Blog
     if (meta.category) setCategory(meta.category);
     if (meta.tags) setTags(meta.tags.join(', '));
     if (meta.readTime) setReadTime(meta.readTime);
-    if (meta.coverImage !== undefined) setCoverImage(meta.coverImage);
+    if (cover !== undefined) setCoverImage(cover);
     if (meta.published !== undefined) {
       setIsPublished(meta.published);
       if (meta.published) notes.push('The file marks this post as published. It goes live when you save.');
     }
     setBlocks(imported);
 
+    const external = [cover ?? '', ...imported.map((b) => (b.type === 'image' ? b.url : ''))].filter((url) =>
+      isExternalImageUrl(url, media.publicUrl)
+    );
+    if (external.length && media.configured) {
+      const count = new Set(external).size;
+      notes.push(`${plural(count, 'image')} still ${count === 1 ? 'loads' : 'load'} from other websites. Use "Copy external images to storage" under Content Blocks to keep your own copies.`);
+    }
+
     setImportNotice({
       kind: 'success',
-      message: `Imported ${imported.length} block${imported.length === 1 ? '' : 's'} from ${file.name}${imported.length ? ` (${describeBlocks(imported)})` : ''}. Review the post, then click Save Now.`,
+      message:
+        `Imported ${plural(imported.length, 'block')} from ${file.name}${imported.length ? ` (${describeBlocks(imported)})` : ''}` +
+        `${uploadedCount ? ` and uploaded ${plural(uploadedCount, 'image')}` : ''}. Review the post, then click Save Now.`,
       warnings: notes,
+    });
+  };
+
+  const placeholderCount = blocks.filter((b) => b.type === 'image' && !b.url.trim()).length;
+
+  // Images that load from other websites; they can be copied into our own image storage.
+  const externalImages = useMemo(
+    () => [
+      ...new Set(
+        [coverImage, ...blocks.map((b) => (b.type === 'image' ? b.url : ''))]
+          .map((url) => url.trim())
+          .filter((url) => isExternalImageUrl(url, media.publicUrl))
+      ),
+    ],
+    [blocks, coverImage, media.publicUrl]
+  );
+
+  const handleCopyExternalImages = async () => {
+    if (!externalImages.length) return;
+    setCopyingImages(true);
+    const copied = new Map<string, string>();
+    const failed: string[] = [];
+    for (const [i, url] of externalImages.entries()) {
+      setImportNotice({ kind: 'success', message: `Copying image ${i + 1} of ${externalImages.length} to image storage…`, warnings: [] });
+      try {
+        copied.set(url, await copyImageUrl(url));
+      } catch (error) {
+        failed.push(`${url}: ${error instanceof Error ? error.message : 'copy failed'}`);
+      }
+    }
+    setBlocks((prev) => prev.map((b) => (b.type === 'image' && copied.has(b.url.trim()) ? { ...b, url: copied.get(b.url.trim())! } : b)));
+    setCoverImage((prev) => copied.get(prev.trim()) ?? prev);
+    setCopyingImages(false);
+    setImportNotice({
+      kind: copied.size ? 'success' : 'error',
+      message: copied.size
+        ? `Copied ${copied.size} of ${plural(externalImages.length, 'image')} to image storage and updated the links. Click Save Now to keep them.`
+        : 'No images were copied.',
+      warnings: failed,
     });
   };
 
@@ -750,23 +967,26 @@ export function BlogEditor({ post, errors, adjacentPosts, successMessage }: Blog
           <input
             ref={fileInputRef}
             type="file"
-            accept=".md,.markdown,text/markdown,text/plain"
+            accept={`.md,.markdown,text/markdown,text/plain,${IMAGE_UPLOAD_ACCEPT}`}
+            multiple
             hidden
             onChange={(e) => {
-              const file = e.target.files?.[0];
+              const files = Array.from(e.target.files ?? []);
               e.target.value = '';
-              if (file) void handleImportFile(file);
+              if (files.length) void handleImportFiles(files);
             }}
           />
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            title="Fill this post from a Markdown (.md) file"
+            disabled={importing}
+            aria-busy={importing}
+            title="Fill this post from a Markdown (.md) file. Select its images together with it to upload them."
             className="btn btn-secondary btn-sm"
             style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
           >
-            <Upload size={14} />
-            <span>Import .md</span>
+            {importing ? <Loader2 size={14} className="admin-spin" aria-hidden="true" /> : <Upload size={14} />}
+            <span>{importing ? 'Importing…' : 'Import .md'}</span>
           </button>
           <button
             type="button"
@@ -983,14 +1203,21 @@ export function BlogEditor({ post, errors, adjacentPosts, successMessage }: Blog
 
         <div className="admin-field">
           <label className="admin-label" htmlFor="coverImage">Cover Image URL (optional)</label>
-          <input
-            id="coverImage"
-            name="coverImage"
-            className="admin-input"
-            value={coverImage}
-            onChange={(e) => setCoverImage(e.target.value)}
-            placeholder="https://example.com/image.webp"
-          />
+          <div className="admin-url-row">
+            <input
+              id="coverImage"
+              name="coverImage"
+              className="admin-input"
+              value={coverImage}
+              onChange={(e) => setCoverImage(e.target.value)}
+              placeholder="https://media.nazmulcodes.org/blog/… or upload an image"
+            />
+            <ImageUploadButton enabled={media.configured} onUploaded={setCoverImage} />
+          </div>
+          <p className="admin-field-hint">Shown on blog cards, at the top of the post and in social previews. Best at 1200 × 630.</p>
+          {coverImage.trim() && (
+            <img className="admin-cover-preview" src={coverImage.trim()} alt="Cover preview" width={1200} height={630} />
+          )}
         </div>
 
         <div className="admin-toggle-row">
@@ -1029,11 +1256,32 @@ export function BlogEditor({ post, errors, adjacentPosts, successMessage }: Blog
           <h2 style={{ fontSize: '1.1rem', fontWeight: 600, margin: 0 }}>
             Content Blocks ({blocks.length})
           </h2>
+          {media.configured && externalImages.length > 0 && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => void handleCopyExternalImages()}
+              disabled={copyingImages}
+              aria-busy={copyingImages}
+              title={`These images load from other websites:\n${externalImages.join('\n')}\n\nCopy them into your image storage so the post keeps working if those sites change.`}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
+            >
+              {copyingImages ? <Loader2 size={14} className="admin-spin" aria-hidden="true" /> : <CloudUpload size={14} />}
+              <span>
+                {copyingImages ? 'Copying…' : `Copy ${plural(externalImages.length, 'external image')} to storage`}
+              </span>
+            </button>
+          )}
         </div>
         <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '-0.5rem 0 1.25rem' }}>
           Text supports <code>**bold**</code>, <code>*italic*</code>, <code>`code`</code> and{' '}
           <code>[link text](https://…)</code>. Plain https:// addresses become links too.
         </p>
+        {placeholderCount > 0 && (
+          <p className="admin-field-hint" role="status" style={{ margin: '-0.75rem 0 1.25rem' }}>
+            {plural(placeholderCount, 'image placeholder')} {placeholderCount === 1 ? 'is' : 'are'} hidden on the live site until an image is added.
+          </p>
+        )}
 
         {/* Blocks list */}
         {blocks.map((block, index) => (
@@ -1041,6 +1289,11 @@ export function BlogEditor({ post, errors, adjacentPosts, successMessage }: Blog
             <div className="admin-block-card">
               <div className="admin-block-header">
                 <span className="admin-block-type-badge">{block.type}</span>
+                {block.type === 'image' && !block.url.trim() && (
+                  <span className="admin-block-placeholder-badge" title="Hidden on the live site until an image is added">
+                    Placeholder
+                  </span>
+                )}
                 <div className="admin-block-actions">
                   <button type="button" className="admin-block-action-btn" onClick={() => moveBlock(index, -1)} disabled={index === 0} title="Move up">
                     <ChevronUp size={16} />
@@ -1144,12 +1397,36 @@ export function BlogEditor({ post, errors, adjacentPosts, successMessage }: Blog
 
               {block.type === 'image' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                  <input
-                    className="admin-input"
-                    value={block.url}
-                    onChange={(e) => updateBlock(index, { ...block, url: e.target.value })}
-                    placeholder="Image URL..."
-                  />
+                  <div className="admin-url-row">
+                    <input
+                      className="admin-input"
+                      value={block.url}
+                      onChange={(e) => updateBlock(index, { ...block, url: e.target.value })}
+                      placeholder="Image URL, or upload an image..."
+                      aria-label="Image URL"
+                    />
+                    {block.url.trim() && (
+                      <ImageUploadButton
+                        enabled={media.configured}
+                        label="Replace"
+                        onUploaded={(url) => setBlocks((prev) => prev.map((b, i) => (i === index && b.type === 'image' ? { ...b, url } : b)))}
+                      />
+                    )}
+                  </div>
+                  {!block.url.trim() && (
+                    <div className="admin-image-placeholder">
+                      <Image size={28} aria-hidden="true" />
+                      <p>
+                        <strong>Image placeholder</strong>
+                        <span>Hidden on the live site until an image is added. Upload one, or paste an image URL above.</span>
+                      </p>
+                      <ImageUploadButton
+                        enabled={media.configured}
+                        label="Upload image"
+                        onUploaded={(url) => setBlocks((prev) => prev.map((b, i) => (i === index && b.type === 'image' ? { ...b, url } : b)))}
+                      />
+                    </div>
+                  )}
                   <input
                     className="admin-input"
                     value={block.alt}
@@ -1226,6 +1503,10 @@ export function BlogEditor({ post, errors, adjacentPosts, successMessage }: Blog
               )}
               {block.type === 'table' && (
                 <TableBlockEditor block={block} onChange={(updated) => updateBlock(index, updated)} />
+              )}
+
+              {block.type === 'video' && (
+                <VideoBlockEditor block={block} onChange={(updated) => updateBlock(index, updated)} />
               )}
             </div>
 

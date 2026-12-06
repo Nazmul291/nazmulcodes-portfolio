@@ -1,7 +1,8 @@
 // Reads a Markdown file into post details and content blocks. See blogMarkdown.ts for the format.
 
 import { Lexer, type Token, type Tokens } from 'marked';
-import type { CodeBlock, ContentBlock } from '~/types/blog';
+import type { CodeBlock, ContentBlock, VideoBlock } from '~/types/blog';
+import { parseVideoUrl } from './video';
 import {
   BLOG_CATEGORIES,
   FRONT_MATTER_KEYS,
@@ -103,9 +104,13 @@ function parseFrontMatter(source: string, warnings: string[]) {
       case 'title':
       case 'excerpt':
       case 'readTime':
-      case 'coverImage':
         meta[key as 'title'] = unquote(rawValue);
         break;
+      case 'coverImage': {
+        const cover = unquote(rawValue);
+        meta.coverImage = isPlaceholderImage(cover) ? '' : cover;
+        break;
+      }
       default:
         unknown.push(rawKey);
     }
@@ -125,18 +130,51 @@ function codeBlock(token: Tokens.Code): CodeBlock {
   return block;
 }
 
-/** A paragraph made only of images (one per line) becomes image blocks. */
+/**
+ * An image placeholder: ![Alt]() or ![Alt](placeholder). It becomes an Image block with no source,
+ * which the editor shows as a box to upload into and the live site leaves out.
+ */
+const PLACEHOLDER_IMAGE = /^(?:placeholder|todo|tbd|#)?$/i;
+export const isPlaceholderImage = (url: string | undefined) => PLACEHOLDER_IMAGE.test(url?.trim() ?? '');
+
+function videoBlock(url: string, text: string, caption?: string | null): VideoBlock {
+  const title = unescapeMarkdown(text).trim();
+  return {
+    type: 'video',
+    url,
+    ...(title && title !== url ? { title } : {}),
+    ...(caption ? { caption } : {}),
+  };
+}
+
+/**
+ * A paragraph made only of images (one per line) becomes image blocks. An image whose address is a
+ * video link (YouTube, Vimeo…) becomes a Video block instead.
+ */
 function imagesFromParagraph(token: Tokens.Paragraph): ContentBlock[] | null {
   const inline = token.tokens ?? [];
   const images = inline.filter((t): t is Tokens.Image => t.type === 'image');
   const onlyImages = images.length > 0 && inline.every((t) => t.type === 'image' || t.type === 'br' || (t.type === 'text' && !t.raw.trim()));
   if (!onlyImages) return null;
-  return images.map((image) => ({
-    type: 'image' as const,
-    url: image.href,
-    alt: unescapeMarkdown(image.text),
-    ...(image.title ? { caption: image.title } : {}),
-  }));
+  return images.map((image) =>
+    parseVideoUrl(image.href)
+      ? videoBlock(image.href, image.text, image.title)
+      : {
+          type: 'image' as const,
+          url: isPlaceholderImage(image.href) ? '' : image.href,
+          alt: unescapeMarkdown(image.text),
+          ...(image.title ? { caption: image.title } : {}),
+        }
+  );
+}
+
+/** A paragraph holding only one link, and that link is a video, becomes a Video block. */
+function videoFromParagraph(token: Tokens.Paragraph): VideoBlock | null {
+  const inline = (token.tokens ?? []).filter((t) => !(t.type === 'text' && !t.raw.trim()) && t.type !== 'br');
+  if (inline.length !== 1 || inline[0].type !== 'link') return null;
+  const link = inline[0] as Tokens.Link;
+  if (!parseVideoUrl(link.href)) return null;
+  return videoBlock(link.href, link.text, link.title);
 }
 
 function listItems(list: Tokens.List, warnings: { nested: boolean }): string[] {
@@ -181,6 +219,11 @@ export function markdownToPost(markdown: string): MarkdownImportResult {
         const images = imagesFromParagraph(paragraph);
         if (images) {
           blocks.push(...images);
+          break;
+        }
+        const video = videoFromParagraph(paragraph);
+        if (video) {
+          blocks.push(video);
           break;
         }
         const previous = blocks[blocks.length - 1];

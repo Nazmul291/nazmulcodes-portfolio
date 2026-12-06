@@ -5,6 +5,7 @@ import { createReadableStreamFromReadable } from "@remix-run/node";
 import { RemixServer } from "@remix-run/react";
 import * as isbotModule from "isbot";
 import { renderToPipeableStream } from "react-dom/server";
+import { buildCsp } from "~/utils/csp";
 
 const ABORT_DELAY = 5_000;
 
@@ -16,10 +17,7 @@ export default function handleRequest(
   loadContext: AppLoadContext
 ) {
   // Enforce critical security & best practices headers across all environments (Vercel, local dev, staging)
-  responseHeaders.set(
-    "Content-Security-Policy",
-    "default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com https://pagead2.googlesyndication.com https://partner.googleadservices.com https://tpc.googlesyndication.com https://www.googletagservices.com https://adservice.google.com https://*.adtrafficquality.google https://googleads.g.doubleclick.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https: http:; connect-src 'self' ws: wss: https://cloudflareinsights.com https://pagead2.googlesyndication.com https://adservice.google.com https://*.adtrafficquality.google https://googleads.g.doubleclick.net https://*.google.com; frame-src 'self' https://vimeo.com https://player.vimeo.com https://www.youtube.com https://www.youtube-nocookie.com https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://www.google.com https://*.adtrafficquality.google; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests"
-  );
+  responseHeaders.set("Content-Security-Policy", buildCsp({ dev: process.env.NODE_ENV !== "production" }));
   responseHeaders.set(
     "Strict-Transport-Security",
     "max-age=63072000; includeSubDomains; preload"

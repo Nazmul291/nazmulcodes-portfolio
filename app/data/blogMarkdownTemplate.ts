@@ -7,7 +7,7 @@ excerpt: "One or two sentences that sum up the post. Shown on blog cards and in 
 category: "Shopify & E-Commerce"
 tags: ["Shopify", "Performance"]
 readTime: "6 min read"
-coverImage: "https://www.nazmulcodes.org/assets/images/blog/your-cover.webp"
+coverImage: "https://media.nazmulcodes.org/blog/your-cover.webp"
 published: false
 ---
 
@@ -29,7 +29,11 @@ Use ## for main sections and ### for smaller ones. # and #### also work.
 2. The next step
 3. The last step
 
-![Describe the image for screen readers](https://www.nazmulcodes.org/assets/images/blog/example.webp "Optional caption shown under the image")
+![Describe the image for screen readers](https://media.nazmulcodes.org/blog/example.webp "Optional caption shown under the image")
+
+![An image placeholder: upload the image later in the editor]()
+
+[Video title for screen readers](https://www.youtube.com/watch?v=YOUR_VIDEO1 "Optional caption shown under the video")
 
 > [!TIP]
 > A Pro Tip callout. Use [!NOTE] for a Note callout and [!WARNING] for a Warning callout.
