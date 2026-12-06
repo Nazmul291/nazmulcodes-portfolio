@@ -5,8 +5,15 @@ export const IN_DEPTH_MIN = 1200;
 
 export type WordCountTier = 'thin' | 'borderline' | 'in-depth';
 
+// Link targets and Markdown marks are not words a reader sees.
+const stripInlineMarkdown = (text: string) =>
+  text
+    .replace(/\[((?:\\.|[^\]\\\n])+)\]\([^)]*\)/g, '$1')
+    .replace(/\*\*|`+/g, '')
+    .replace(/\\([\\`*_{}[\]()#+\-.!|>~<])/g, '$1');
+
 export function countWords(text: string): number {
-  const plain = text.replace(/<[^>]*>/g, ' ').trim();
+  const plain = stripInlineMarkdown(text).replace(/<[^>]*>/g, ' ').trim();
   return plain ? plain.split(/\s+/).length : 0;
 }
 
@@ -22,6 +29,11 @@ export function countBlockWords(blocks: ContentBlock[]): number {
         return total + block.items.reduce((sum, item) => sum + countWords(item), 0);
       case 'image':
         return total + countWords(block.caption ?? '');
+      case 'table':
+        return (
+          total +
+          [...block.headers, ...block.rows.flat(), block.caption ?? ''].reduce((sum, cell) => sum + countWords(cell), 0)
+        );
       default:
         return total;
     }

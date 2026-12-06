@@ -29,6 +29,8 @@ const CORE_ROUTES: CoreRoute[] = [
   { path: '/projects',       priority: '0.7',  changefreq: 'monthly' },
   { path: '/services',       priority: '0.7',  changefreq: 'monthly' },
   { path: '/codespress/',    priority: '0.8',  changefreq: 'monthly' },
+  { path: '/themes/aether/docs',    priority: '0.7', changefreq: 'monthly' },
+  { path: '/themes/aether/support', priority: '0.6', changefreq: 'monthly' },
 ];
 
 /** Escape any XML special characters in a URL just in case. */

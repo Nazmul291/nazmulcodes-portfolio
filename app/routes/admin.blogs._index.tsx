@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ActionFunctionArgs, LoaderFunctionArgs } from '@remix-run/node';
 import { json, redirect } from '@remix-run/node';
 import { Link, useLoaderData, Form, useNavigation, useSearchParams } from '@remix-run/react';
-import { FilePlus, Pencil, Trash2, Eye, Search, X, FilterX, TriangleAlert } from 'lucide-react';
+import { BookOpen, Download, FilePlus, Pencil, Trash2, Eye, Search, X, FilterX, TriangleAlert } from 'lucide-react';
 import { getAdminPostList, getBlogCategories, getPostStats, deletePost } from '~/models/blog.server';
 import { getWordCountTier, IN_DEPTH_MIN, THIN_CONTENT_MAX, type WordCountTier } from '~/utils/wordCount';
 
@@ -202,10 +202,16 @@ export default function AdminBlogsList() {
         <h1 className="admin-page-title">
           Blog Posts ({isFiltered ? `${posts.length} of ${total}` : total})
         </h1>
-        <Link to="/admin/blogs/new" className="btn btn-primary btn-sm">
-          <FilePlus size={16} />
-          <span>New Article</span>
-        </Link>
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <Link to="/admin/blogs/markdown-guide" className="btn btn-secondary btn-sm">
+            <BookOpen size={16} />
+            <span>Markdown Guide</span>
+          </Link>
+          <Link to="/admin/blogs/new" className="btn btn-primary btn-sm">
+            <FilePlus size={16} />
+            <span>New Article</span>
+          </Link>
+        </div>
       </div>
 
       <div className="admin-toolbar">
@@ -394,6 +400,15 @@ export default function AdminBlogsList() {
                         >
                           <Pencil size={16} />
                         </Link>
+                        <a
+                          href={`/admin/blogs/${post.id}/export`}
+                          download
+                          className="admin-block-action-btn"
+                          title="Export as Markdown (.md)"
+                          aria-label={`Export "${post.title}" as Markdown`}
+                        >
+                          <Download size={16} />
+                        </a>
                         <Form method="post" style={{ display: 'inline' }}>
                           <input type="hidden" name="intent" value="delete" />
                           <input type="hidden" name="postId" value={post.id} />

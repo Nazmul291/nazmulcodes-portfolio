@@ -744,3 +744,221 @@
   animation: editor-spin 0.65s linear infinite;
   flex-shrink: 0;
 }
+
+/* ─── Theme support requests ─────────────────────────────────────────────── */
+
+.admin-support-empty {
+  display: grid;
+  place-items: center;
+  gap: 0.5rem;
+  padding: 4rem 2rem;
+  border: 1px dashed var(--border-medium);
+  border-radius: var(--radius-lg);
+  color: var(--text-muted);
+}
+
+.admin-support-list {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-support-card {
+  padding: 1.25rem 1.35rem;
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-lg);
+  background: var(--bg-secondary);
+}
+
+.admin-support-card.is-closed {
+  opacity: 0.75;
+}
+
+.admin-support-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.85rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.admin-support-topic {
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.admin-support-theme {
+  margin-left: 0.35rem;
+  text-transform: capitalize;
+}
+
+.admin-support-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.75rem;
+  margin: 0 0 0.85rem;
+  font-size: 0.88rem;
+}
+
+.admin-support-meta dt {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.admin-support-meta dd {
+  margin: 0.15rem 0 0;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.admin-support-meta a {
+  color: var(--accent-emerald);
+}
+
+.admin-support-message {
+  margin: 0 0 1rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 0.92rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.admin-support-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.admin-support-actions form {
+  margin: 0;
+}
+
+.admin-support-delete:hover {
+  color: var(--accent-rose);
+  border-color: var(--accent-rose);
+}
+
+/* ─── Table block editor ─────────────────────────────────────────────────── */
+
+.admin-table-editor-wrap {
+  overflow-x: auto;
+}
+
+.admin-table-editor {
+  border-collapse: separate;
+  border-spacing: 0.35rem;
+  margin: -0.35rem;
+}
+
+.admin-table-editor th,
+.admin-table-editor td {
+  min-width: 150px;
+  padding: 0;
+  vertical-align: middle;
+}
+
+.admin-table-editor th:last-child,
+.admin-table-editor td:last-child {
+  min-width: 0;
+  width: 1%;
+}
+
+.admin-table-editor th .admin-input {
+  font-weight: 700;
+}
+
+.admin-table-editor-cell {
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+}
+
+/* ─── Markdown guide ─────────────────────────────────────────────────────── */
+
+.admin-md-guide h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.1rem;
+  color: var(--text-primary);
+}
+
+.admin-md-guide p,
+.admin-md-guide li {
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+  line-height: 1.65;
+}
+
+.admin-md-guide ul {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+
+.admin-md-guide li + li {
+  margin-top: 0.4rem;
+}
+
+.admin-md-guide code,
+.admin-md-guide pre {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+}
+
+.admin-md-guide code {
+  padding: 0.05rem 0.35rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+
+.admin-md-guide pre {
+  margin: 0.75rem 0;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.admin-md-guide-table {
+  overflow-x: auto;
+}
+
+.admin-md-guide-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.admin-md-guide-table th,
+.admin-md-guide-table td {
+  padding: 0.65rem 0.75rem;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+}
+
+.admin-md-guide-table th {
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.admin-md-guide-table td pre {
+  margin: 0;
+  min-width: 220px;
+}

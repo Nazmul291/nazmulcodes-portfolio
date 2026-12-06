@@ -57,6 +57,24 @@ model WaitlistEntry {
   @@map("waitlist_entries")
 }
 
+model SupportRequest {
+  id            String   @id @default(cuid())
+  theme         String
+  name          String
+  email         String
+  storeUrl      String   @map("store_url")
+  themeVersion  String?  @map("theme_version")
+  topic         String
+  message       String
+  screenshotUrl String?  @map("screenshot_url")
+  status        String   @default("open")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@index([status, createdAt])
+  @@index([email, createdAt])
+  @@map("support_requests")
+}
+
 model Subscriber {
   id        String   @id @default(uuid())
   email     String   @unique

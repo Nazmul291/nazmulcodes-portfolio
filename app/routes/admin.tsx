@@ -1,6 +1,6 @@
 import type { LoaderFunctionArgs } from '@remix-run/node';
 import { Outlet, Link, useLocation } from '@remix-run/react';
-import { LayoutDashboard, FileText, CornerDownRight, LogOut, Home } from 'lucide-react';
+import { LayoutDashboard, FileText, CornerDownRight, LifeBuoy, LogOut, Home } from 'lucide-react';
 import { requireAdmin, destroyAdminSession } from '~/session.server';
 
 import '~/styles/admin.css';
@@ -64,6 +64,13 @@ export default function AdminLayout() {
           >
             <CornerDownRight size={16} />
             <span>Redirects (301)</span>
+          </Link>
+          <Link
+            to="/admin/support"
+            className={`admin-nav-link ${isActive('/admin/support') ? 'active' : ''}`}
+          >
+            <LifeBuoy size={16} />
+            <span>Support</span>
           </Link>
           <Link
             to="/"

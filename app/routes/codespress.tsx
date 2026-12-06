@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import type { ActionFunctionArgs, MetaDescriptor, MetaFunction } from '@remix-run/node';
+import type { ActionFunctionArgs, MetaFunction } from '@remix-run/node';
 import { json } from '@remix-run/node';
 import { Link, useFetcher, useOutletContext } from '@remix-run/react';
 import {
@@ -41,6 +41,7 @@ import {
   CODESPRESS_WPORG_LIVE,
 } from '~/data/codespress';
 import { joinWaitlist } from '~/models/waitlist.server';
+import { inheritedMeta } from '~/utils/meta';
 import '~/styles/codespress.css';
 
 const TITLE = 'CodesPress: Free WordPress Block Theme for AI and SaaS';
@@ -71,19 +72,8 @@ const SECTIONS = [
   { id: 'license', label: 'License' },
 ];
 
-// Drop root defaults this page replaces, so each tag appears once.
-function isReplacedByPage(meta: MetaDescriptor): boolean {
-  const entry = meta as Record<string, unknown>;
-  if ('title' in entry) return true;
-  if (typeof entry.property === 'string' && entry.property.startsWith('og:')) return true;
-  if (typeof entry.name === 'string') {
-    return entry.name === 'description' || entry.name === 'keywords' || entry.name.startsWith('twitter:');
-  }
-  return false;
-}
-
 export const meta: MetaFunction = ({ matches }) => {
-  const parentMeta = matches.flatMap((match) => match.meta ?? []).filter((m) => !isReplacedByPage(m));
+  const parentMeta = inheritedMeta(matches);
 
   return [
     ...parentMeta,

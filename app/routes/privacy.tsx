@@ -95,7 +95,7 @@ export default function PrivacyPolicy() {
               </h2>
               <div style={{ display: "flex", flexDirection: "column", gap: "1rem", color: "var(--text-secondary)", lineHeight: 1.7 }}>
                 <p>
-                  <strong>A. Voluntarily Provided Information:</strong> When you subscribe to our architectural dispatch, contact us directly via email, or submit project inquiries, we collect information such as your email address, name, and the nature of your inquiry. Email addresses collected via the dispatch subscription are used exclusively for sending engineering updates and articles. If you join the CodesPress Pro waitlist, your email address is stored separately and used only to notify you when CodesPress Pro becomes available.
+                  <strong>A. Voluntarily Provided Information:</strong> When you subscribe to our architectural dispatch, contact us directly via email, or submit project inquiries, we collect information such as your email address, name, and the nature of your inquiry. Email addresses collected via the dispatch subscription are used exclusively for sending engineering updates and articles. If you join the CodesPress Pro waitlist, your email address is stored separately and used only to notify you when CodesPress Pro becomes available. If you send a theme support request, we store your name, email address, store address, message and any optional details you add (theme version and screenshot link), and use them only to answer your request.
                 </p>
                 <p>
                   <strong>B. Automatically Collected Technical Data:</strong> When you browse our platform, our hosting infrastructure and edge analytics may log standard HTTP request information, including your IP address, browser type and version, referring URLs, operating system, and baseline telemetry necessary for network security, diagnostics, and sub-second performance delivery.
@@ -182,6 +182,7 @@ export default function PrivacyPolicy() {
                 <li>To deliver our technical guides, interactive demonstrations, and software utilities.</li>
                 <li>To dispatch monthly engineering newsletters to voluntarily subscribed readers.</li>
                 <li>To notify CodesPress Pro waitlist members when CodesPress Pro becomes available.</li>
+                <li>To answer theme support requests sent through our support pages.</li>
                 <li>To respond to enterprise consulting requests and Shopify architecture audits.</li>
                 <li>To mitigate security threats, prevent bot misuse, and ensure system uptime.</li>
               </ul>

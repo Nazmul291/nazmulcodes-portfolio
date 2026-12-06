@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Copy, Check, Info, AlertTriangle, Lightbulb } from 'lucide-react';
 import type { ContentBlock } from '~/types/blog';
+import { InlineText } from './InlineText';
 
 /**
  * Renders an array of ContentBlock objects into sequential JSX elements.
@@ -42,7 +43,7 @@ export function BlockRenderer({ blocks }: BlockRendererProps) {
                   marginBottom: '1.5rem',
                 }}
               >
-                {block.text}
+                <InlineText text={block.text} />
               </p>
             );
 
@@ -120,7 +121,7 @@ export function BlockRenderer({ blocks }: BlockRendererProps) {
                       fontStyle: 'italic',
                     }}
                   >
-                    {block.caption}
+                    <InlineText text={block.caption} />
                   </figcaption>
                 )}
               </figure>
@@ -148,12 +149,52 @@ export function BlockRenderer({ blocks }: BlockRendererProps) {
                       fontSize: '1.05rem',
                     }}
                   >
-                    {item}
+                    <InlineText text={item} />
                   </li>
                 ))}
               </ListTag>
             );
           }
+
+          case 'table':
+            return (
+              <figure key={index} className="article-table">
+                <div
+                  className="article-table-wrap"
+                  tabIndex={0}
+                  role="region"
+                  aria-label={block.caption || 'Table'}
+                >
+                  <table>
+                    <thead>
+                      <tr>
+                        {block.headers.map((header, hIdx) => (
+                          <th key={hIdx} scope="col">
+                            <InlineText text={header} />
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {block.rows.map((row, rIdx) => (
+                        <tr key={rIdx}>
+                          {block.headers.map((_, cIdx) => (
+                            <td key={cIdx}>
+                              <InlineText text={row[cIdx] ?? ''} />
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                {block.caption && (
+                  <figcaption>
+                    <InlineText text={block.caption} />
+                  </figcaption>
+                )}
+              </figure>
+            );
 
           default:
             return null;
@@ -174,7 +215,11 @@ function HeadingBlockComponent({ block }: { block: { level: 1 | 2 | 3 | 4; text:
   };
 
   const Tag = `h${block.level}` as keyof JSX.IntrinsicElements;
-  return <Tag style={styles[block.level]}>{block.text}</Tag>;
+  return (
+    <Tag style={styles[block.level]}>
+      <InlineText text={block.text} links={false} />
+    </Tag>
+  );
 }
 
 function CalloutBlockComponent({ block }: { block: { variant: 'info' | 'warning' | 'tip'; text: string } }) {
@@ -208,7 +253,7 @@ function CalloutBlockComponent({ block }: { block: { variant: 'info' | 'warning'
     >
       {icon}
       <div>
-        <strong style={{ color: 'var(--text-primary)' }}>{label}:</strong> {block.text}
+        <strong style={{ color: 'var(--text-primary)' }}>{label}:</strong> <InlineText text={block.text} />
       </div>
     </div>
   );

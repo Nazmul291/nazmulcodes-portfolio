@@ -91,6 +91,13 @@ export interface ListBlock {
   items: string[];
 }
 
+export interface TableBlock {
+  type: 'table';
+  headers: string[];
+  rows: string[][];
+  caption?: string;
+}
+
 /** Discriminated union of all block types used in the visual block builder. */
 export type ContentBlock =
   | HeadingBlock
@@ -98,7 +105,8 @@ export type ContentBlock =
   | CodeBlock
   | CalloutBlock
   | ImageBlock
-  | ListBlock;
+  | ListBlock
+  | TableBlock;
 
 /** Blog post as stored in SQLite and used by admin CMS routes. */
 export interface DbBlogPost {

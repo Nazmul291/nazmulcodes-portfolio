@@ -16,24 +16,31 @@ import {
   ArrowLeft,
   Save,
   Eye,
+  Table,
+  Upload,
+  Download,
+  BookOpen,
+  X,
 } from 'lucide-react';
-import type { ContentBlock, DbBlogPost } from '~/types/blog';
+import type { ContentBlock, DbBlogPost, TableBlock } from '~/types/blog';
 import type { AdjacentAdminPost } from '~/models/blog.server';
+import { BLOG_CATEGORIES, markdownFileName, postToMarkdown } from '~/utils/blogMarkdown';
+import { markdownToPost } from '~/utils/blogMarkdownImport';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const CATEGORIES = [
-  'Shopify & E-Commerce',
-  'Performance & Web Vitals',
-  'React & Frontend',
-  'Full-Stack & APIs',
-  'Freelancing & Career',
-  'Founder Journey',
-];
+const CATEGORIES: string[] = [...BLOG_CATEGORIES];
+const MAX_IMPORT_BYTES = 1_000_000;
+
+interface ImportNotice {
+  kind: 'success' | 'error';
+  message: string;
+  warnings: string[];
+}
 
 const CODE_LANGUAGES = [
   'typescript', 'javascript', 'html', 'css', 'liquid', 'json',
-  'bash', 'sql', 'graphql', 'python', 'yaml', 'markdown',
+  'bash', 'sql', 'graphql', 'python', 'yaml', 'markdown', 'text',
 ];
 
 const AVAILABLE_BLOCKS = [
@@ -43,6 +50,7 @@ const AVAILABLE_BLOCKS = [
   { type: 'callout' as const, icon: <AlertCircle size={14} />, label: 'Callout' },
   { type: 'image' as const, icon: <Image size={14} />, label: 'Image' },
   { type: 'list' as const, icon: <List size={14} />, label: 'List' },
+  { type: 'table' as const, icon: <Table size={14} />, label: 'Table' },
 ] as const;
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -93,7 +101,132 @@ function createBlockInstance(type: ContentBlock['type']): ContentBlock {
       return { type: 'image', url: '', alt: '', caption: '' };
     case 'list':
       return { type: 'list', style: 'bullet', items: [''] };
+    case 'table':
+      return { type: 'table', headers: ['Column 1', 'Column 2'], rows: [['', '']], caption: '' };
   }
+}
+
+function describeBlocks(blocks: ContentBlock[]): string {
+  const counts = new Map<string, number>();
+  for (const block of blocks) counts.set(block.type, (counts.get(block.type) ?? 0) + 1);
+  return [...counts].map(([type, count]) => `${count} ${type}${count === 1 ? '' : 's'}`).join(', ');
+}
+
+function downloadTextFile(fileName: string, text: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// ─── Table block editor ───────────────────────────────────────────────────────
+
+function TableBlockEditor({ block, onChange }: { block: TableBlock; onChange: (block: TableBlock) => void }) {
+  const columns = block.headers.length;
+
+  const setHeader = (col: number, value: string) =>
+    onChange({ ...block, headers: block.headers.map((h, i) => (i === col ? value : h)) });
+  const setCell = (row: number, col: number, value: string) =>
+    onChange({
+      ...block,
+      rows: block.rows.map((r, i) => (i === row ? block.headers.map((_, c) => (c === col ? value : r[c] ?? '')) : r)),
+    });
+  const addRow = () => onChange({ ...block, rows: [...block.rows, block.headers.map(() => '')] });
+  const addColumn = () =>
+    onChange({
+      ...block,
+      headers: [...block.headers, `Column ${columns + 1}`],
+      rows: block.rows.map((r) => [...block.headers.map((_, c) => r[c] ?? ''), '']),
+    });
+  const removeRow = (row: number) => onChange({ ...block, rows: block.rows.filter((_, i) => i !== row) });
+  const removeColumn = (col: number) =>
+    onChange({
+      ...block,
+      headers: block.headers.filter((_, i) => i !== col),
+      rows: block.rows.map((r) => r.filter((_, i) => i !== col)),
+    });
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+      <div className="admin-table-editor-wrap">
+        <table className="admin-table-editor">
+          <thead>
+            <tr>
+              {block.headers.map((header, col) => (
+                <th key={col}>
+                  <div className="admin-table-editor-cell">
+                    <input
+                      className="admin-input"
+                      value={header}
+                      onChange={(e) => setHeader(col, e.target.value)}
+                      placeholder={`Column ${col + 1}`}
+                      aria-label={`Column ${col + 1} heading`}
+                    />
+                    <button
+                      type="button"
+                      className="admin-block-action-btn danger"
+                      onClick={() => removeColumn(col)}
+                      disabled={columns === 1}
+                      title="Remove column"
+                    >
+                      <X size={14} />
+                    </button>
+                  </div>
+                </th>
+              ))}
+              <th aria-hidden="true" />
+            </tr>
+          </thead>
+          <tbody>
+            {block.rows.map((row, rowIdx) => (
+              <tr key={rowIdx}>
+                {block.headers.map((_, col) => (
+                  <td key={col}>
+                    <input
+                      className="admin-input"
+                      value={row[col] ?? ''}
+                      onChange={(e) => setCell(rowIdx, col, e.target.value)}
+                      aria-label={`Row ${rowIdx + 1}, ${block.headers[col] || `column ${col + 1}`}`}
+                    />
+                  </td>
+                ))}
+                <td>
+                  <button
+                    type="button"
+                    className="admin-block-action-btn danger"
+                    onClick={() => removeRow(rowIdx)}
+                    title="Remove row"
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={addRow}>
+          <Plus size={14} />
+          <span>Add Row</span>
+        </button>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={addColumn}>
+          <Plus size={14} />
+          <span>Add Column</span>
+        </button>
+      </div>
+      <input
+        className="admin-input"
+        value={block.caption || ''}
+        onChange={(e) => onChange({ ...block, caption: e.target.value })}
+        placeholder="Caption (optional)..."
+      />
+    </div>
+  );
 }
 
 function buildSnapshot(
@@ -276,6 +409,8 @@ export function BlogEditor({ post, errors, adjacentPosts, successMessage }: Blog
   // ── Block state ───────────────────────────────────────────────────────────
   const [blocks, setBlocks] = useState<ContentBlock[]>(post?.contentBlocks ?? []);
   const [showAddMenu, setShowAddMenu] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [importNotice, setImportNotice] = useState<ImportNotice | null>(null);
 
   // ── Dirty-state tracking ─────────────────────────────────────────────────
   const initialSnapshot = useRef<FormSnapshot>(
@@ -348,6 +483,84 @@ export function BlogEditor({ post, errors, adjacentPosts, successMessage }: Blog
       return next;
     });
   }, []);
+
+  // ── Markdown import / export ──────────────────────────────────────────────
+  // Markdown is only a file format here: the post is still saved as content blocks.
+  const handleImportFile = async (file: File) => {
+    if (file.size > MAX_IMPORT_BYTES) {
+      setImportNotice({ kind: 'error', message: `${file.name} is larger than 1 MB. Split it into smaller posts.`, warnings: [] });
+      return;
+    }
+
+    let result: ReturnType<typeof markdownToPost>;
+    try {
+      result = markdownToPost(await file.text());
+    } catch (error) {
+      console.error('[markdown import]', error);
+      setImportNotice({ kind: 'error', message: `Could not read ${file.name}. Check that it is a Markdown text file.`, warnings: [] });
+      return;
+    }
+
+    const { meta, blocks: imported, warnings } = result;
+    if (!imported.length && !meta.title) {
+      setImportNotice({ kind: 'error', message: `${file.name} has no content to import.`, warnings });
+      return;
+    }
+
+    if (
+      (blocks.length || title) &&
+      !window.confirm(
+        `Replace this post's content with ${file.name}?\n\n` +
+          `The ${blocks.length} current block${blocks.length === 1 ? '' : 's'} will be replaced, and any post details in the file (title, slug, excerpt…) will overwrite the current ones.\n` +
+          'Nothing is saved until you click Save Now.'
+      )
+    ) {
+      return;
+    }
+
+    const notes = [...warnings];
+    if (meta.title !== undefined) handleTitleChange(meta.title);
+    if (meta.slug) {
+      setSlug(meta.slug);
+      setSlugManuallyEdited(true);
+      if (post && meta.slug !== post.slug) {
+        notes.push(`The file's slug "${meta.slug}" is different from the saved slug "${post.slug}". Saving will change the post's URL.`);
+      }
+    }
+    if (meta.excerpt !== undefined) setExcerpt(meta.excerpt);
+    if (meta.category) setCategory(meta.category);
+    if (meta.tags) setTags(meta.tags.join(', '));
+    if (meta.readTime) setReadTime(meta.readTime);
+    if (meta.coverImage !== undefined) setCoverImage(meta.coverImage);
+    if (meta.published !== undefined) {
+      setIsPublished(meta.published);
+      if (meta.published) notes.push('The file marks this post as published. It goes live when you save.');
+    }
+    setBlocks(imported);
+
+    setImportNotice({
+      kind: 'success',
+      message: `Imported ${imported.length} block${imported.length === 1 ? '' : 's'} from ${file.name}${imported.length ? ` (${describeBlocks(imported)})` : ''}. Review the post, then click Save Now.`,
+      warnings: notes,
+    });
+  };
+
+  const handleExport = () => {
+    const markdown = postToMarkdown(
+      {
+        title,
+        slug,
+        excerpt,
+        category,
+        tags: tags.split(',').map((t) => t.trim()).filter(Boolean),
+        readTime,
+        coverImage,
+        published: isPublished,
+      },
+      blocks
+    );
+    downloadTextFile(markdownFileName(slug), markdown);
+  };
 
   // ── Preview handler ───────────────────────────────────────────────────────
   const handlePreview = () => {
@@ -534,6 +747,47 @@ export function BlogEditor({ post, errors, adjacentPosts, successMessage }: Blog
         </div>
 
         <div className="editor-action-bar-right">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".md,.markdown,text/markdown,text/plain"
+            hidden
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = '';
+              if (file) void handleImportFile(file);
+            }}
+          />
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            title="Fill this post from a Markdown (.md) file"
+            className="btn btn-secondary btn-sm"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
+          >
+            <Upload size={14} />
+            <span>Import .md</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleExport}
+            title="Download this post as a Markdown (.md) file, including unsaved changes"
+            className="btn btn-secondary btn-sm"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
+          >
+            <Download size={14} />
+            <span>Export .md</span>
+          </button>
+          <Link
+            to="/admin/blogs/markdown-guide"
+            target="_blank"
+            rel="noopener"
+            className="admin-block-action-btn"
+            title="Markdown guide and template (opens in a new tab)"
+            aria-label="Markdown guide and template"
+          >
+            <BookOpen size={15} />
+          </Link>
           <button
             type="button"
             onClick={handlePreview}
@@ -589,6 +843,34 @@ export function BlogEditor({ post, errors, adjacentPosts, successMessage }: Blog
           </button>
         </div>
       </div>
+
+      {importNotice && (
+        <div
+          className={`admin-alert ${importNotice.kind === 'success' ? 'admin-alert-success' : 'admin-alert-error'}`}
+          role={importNotice.kind === 'success' ? 'status' : 'alert'}
+          style={{ marginBottom: '1.5rem', display: 'flex', gap: '0.75rem', alignItems: 'flex-start' }}
+        >
+          <div style={{ flex: 1 }}>
+            <div>{importNotice.message}</div>
+            {importNotice.warnings.length > 0 && (
+              <ul style={{ margin: '0.5rem 0 0', paddingLeft: '1.1rem', fontSize: '0.85rem' }}>
+                {importNotice.warnings.map((warning) => (
+                  <li key={warning}>{warning}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <button
+            type="button"
+            className="admin-block-action-btn"
+            onClick={() => setImportNotice(null)}
+            title="Dismiss"
+            aria-label="Dismiss import message"
+          >
+            <X size={14} />
+          </button>
+        </div>
+      )}
 
       {/* ─── Metadata Section ──────────────────────────────────────────── */}
       <div
@@ -748,6 +1030,10 @@ export function BlogEditor({ post, errors, adjacentPosts, successMessage }: Blog
             Content Blocks ({blocks.length})
           </h2>
         </div>
+        <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '-0.5rem 0 1.25rem' }}>
+          Text supports <code>**bold**</code>, <code>*italic*</code>, <code>`code`</code> and{' '}
+          <code>[link text](https://…)</code>. Plain https:// addresses become links too.
+        </p>
 
         {/* Blocks list */}
         {blocks.map((block, index) => (
@@ -810,6 +1096,9 @@ export function BlogEditor({ post, errors, adjacentPosts, successMessage }: Blog
                       onChange={(e) => updateBlock(index, { ...block, language: e.target.value })}
                       style={{ width: '150px' }}
                     >
+                      {!CODE_LANGUAGES.includes(block.language) && (
+                        <option value={block.language}>{block.language}</option>
+                      )}
                       {CODE_LANGUAGES.map((lang) => (
                         <option key={lang} value={lang}>{lang}</option>
                       ))}
@@ -934,6 +1223,9 @@ export function BlogEditor({ post, errors, adjacentPosts, successMessage }: Blog
                     <span>Add Item</span>
                   </button>
                 </div>
+              )}
+              {block.type === 'table' && (
+                <TableBlockEditor block={block} onChange={(updated) => updateBlock(index, updated)} />
               )}
             </div>
 

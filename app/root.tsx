@@ -22,9 +22,9 @@ const ADSENSE_SRC =
   "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3337739847756959";
 const ADSENSE_SCRIPT_ID = "adsbygoogle-js";
 
-// Product documentation pages that must not load ads.
+// Product documentation and support pages that must not load ads.
 const AD_FREE_PATHS = new Set(["/codespress", "/codespress/"]);
-const isAdFreePath = (pathname: string) => AD_FREE_PATHS.has(pathname);
+const isAdFreePath = (pathname: string) => AD_FREE_PATHS.has(pathname) || pathname.startsWith("/themes/");
 
 const schemaGraph = {
   "@context": "https://schema.org",
