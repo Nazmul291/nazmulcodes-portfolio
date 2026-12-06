@@ -1168,6 +1168,52 @@
   color: var(--text-muted);
 }
 
+/* Post cover images: shown only when a post has one (see PostCover.tsx) */
+.post-cover {
+  aspect-ratio: 1200 / 630;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-tertiary);
+}
+
+.post-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform var(--transition-normal);
+}
+
+.post-cover--card {
+  margin-bottom: 1rem;
+}
+
+.post-cover--article {
+  margin-bottom: 2.5rem;
+  border-radius: var(--radius-lg);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .blog-card:hover .post-cover img,
+  .glass-card:hover .post-cover--card img {
+    transform: scale(1.03);
+  }
+}
+
+/* Featured story on /blog: text and cover side by side on wide screens */
+.blog-featured-layout {
+  display: grid;
+  gap: 2rem;
+  align-items: center;
+}
+
+@media (min-width: 900px) {
+  .blog-featured-layout:has(> .post-cover) {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  }
+}
+
 .blog-pill {
   display: inline-flex;
   align-items: center;
@@ -1386,8 +1432,14 @@
   color: var(--text-secondary);
 }
 
-/* Compliant AdSense Slot Layout (Zero CLS Guarantee) */
+/* AdSense slot: no space or frame until Google fills it, removed when Google has no ad (AdSlot.tsx) */
 .ad-slot-container {
+  display: block;
+  position: relative;
+  contain: layout style;
+}
+
+.ad-slot-container[data-ad-state='filled'] {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1397,9 +1449,10 @@
   background: var(--bg-surface);
   border: 1px dashed var(--border-subtle);
   border-radius: var(--radius-md);
-  min-height: 120px;
-  position: relative;
-  contain: layout style;
+}
+
+.ad-slot-container[data-ad-state='unfilled'] {
+  display: none;
 }
 
 .ad-slot-label {

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from '@remix-run/react';
 import { BookOpen, Sparkles, Clock, Calendar, ArrowRight, ExternalLink } from 'lucide-react';
+import { PostCover } from '~/components/PostCover';
 
 // আপনার ব্লগের পোস্ট টাইপ
 export interface BlogPostItem {
@@ -11,6 +12,7 @@ export interface BlogPostItem {
   category: string;
   readTime: string;
   tags: string[];
+  coverImage?: string | null;
   createdAt: string | Date;
 }
 
@@ -47,7 +49,8 @@ export const FeaturedBlogs: React.FC<FeaturedBlogsProps> = ({ posts }) => {
         }}>
           {featuredPosts.map((post) => (
             <div key={post.id} className="glass-card" style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-              
+              <PostCover src={post.coverImage} className="post-cover--card" />
+
               {/* Card Header: Category & Read Time */}
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
                 <span className="tag-badge app-badge" style={{ fontSize: '0.75rem', fontWeight: 600 }}>

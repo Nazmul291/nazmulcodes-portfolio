@@ -18,6 +18,7 @@ import { Navbar } from '~/components/Navbar';
 import { Footer } from '~/components/Footer';
 import { AdSlot } from '~/components/AdSlot';
 import { BlockRenderer } from '~/components/BlockRenderer';
+import { PostCover } from '~/components/PostCover';
 import {
   getPublishedPostBySlug,
   getAdjacentPublishedPosts,
@@ -351,6 +352,8 @@ export default function BlogPostDetail() {
             </div>
           </header>
 
+          <PostCover src={post.coverImage} alt={post.title} priority className="post-cover--article" />
+
           {/* Top In-Article AdSense Slot */}
           <AdSlot />
 
@@ -417,6 +420,7 @@ export default function BlogPostDetail() {
               <div className="blog-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))' }}>
                 {relatedPosts.map((rel) => (
                   <Link key={rel.id} to={`/blog/${rel.slug}`} className="blog-card" style={{ padding: '1.25rem' }}>
+                    <PostCover src={rel.coverImage} className="post-cover--card" />
                     <span className="blog-pill" style={{ width: 'fit-content', marginBottom: '0.5rem' }}>{rel.category}</span>
                     <h4 style={{ fontSize: '1.05rem', fontWeight: 700, margin: '0.4rem 0', color: 'var(--text-primary)', lineHeight: 1.4 }}>
                       {rel.title}

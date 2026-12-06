@@ -8,6 +8,7 @@ import { AdSlot } from '~/components/AdSlot';
 import { getPublishedPosts } from '~/models/blog.server';
 import { siteConfig } from '~/data/siteConfig';
 import { mergeMeta } from '~/utils/meta';
+import { PostCover } from '~/components/PostCover';
 
 const BLOG_CATEGORIES = [
   'Shopify & E-Commerce',
@@ -145,50 +146,55 @@ export default function BlogIndex() {
                 overflow: 'hidden',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.85rem' }}>
-                <span className="blog-pill">
-                  <Sparkles size={12} />
-                  Featured Founder Story
-                </span>
-                <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>{myStoryPost.readTime}</span>
-              </div>
+              <div className="blog-featured-layout">
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.85rem' }}>
+                    <span className="blog-pill">
+                      <Sparkles size={12} />
+                      Featured Founder Story
+                    </span>
+                    <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>{myStoryPost.readTime}</span>
+                  </div>
 
-              <h2 style={{ fontSize: 'clamp(1.35rem, 3vw, 1.85rem)', fontWeight: 800, marginBottom: '0.85rem' }}>
-                <Link
-                  to={`/blog/${myStoryPost.slug}`}
-                  style={{ textDecoration: 'none', color: 'var(--text-primary)', transition: 'color var(--transition-fast)' }}
-                >
-                  {myStoryPost.title}
-                </Link>
-              </h2>
+                  <h2 style={{ fontSize: 'clamp(1.35rem, 3vw, 1.85rem)', fontWeight: 800, marginBottom: '0.85rem' }}>
+                    <Link
+                      to={`/blog/${myStoryPost.slug}`}
+                      style={{ textDecoration: 'none', color: 'var(--text-primary)', transition: 'color var(--transition-fast)' }}
+                    >
+                      {myStoryPost.title}
+                    </Link>
+                  </h2>
 
-              <p style={{ color: 'var(--text-secondary)', fontSize: '1.02rem', lineHeight: 1.6, marginBottom: '1.5rem', maxWidth: '900px' }}>
-                {myStoryPost.excerpt}
-              </p>
+                  <p style={{ color: 'var(--text-secondary)', fontSize: '1.02rem', lineHeight: 1.6, marginBottom: '1.5rem', maxWidth: '900px' }}>
+                    {myStoryPost.excerpt}
+                  </p>
 
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                  <img
-                    src={siteConfig.avatarUrl}
-                    alt={siteConfig.name}
-                    width={40}
-                    height={40}
-                    style={{ borderRadius: '50%', border: '2px solid var(--accent-emerald)' }}
-                  />
-                  <div>
-                    <div style={{ fontWeight: 600, fontSize: '0.92rem', color: 'var(--text-primary)' }}>{siteConfig.name}</div>
-                    <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Founder & Senior Engineer</div>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                      <img
+                        src={siteConfig.avatarUrl}
+                        alt={siteConfig.name}
+                        width={40}
+                        height={40}
+                        style={{ borderRadius: '50%', border: '2px solid var(--accent-emerald)' }}
+                      />
+                      <div>
+                        <div style={{ fontWeight: 600, fontSize: '0.92rem', color: 'var(--text-primary)' }}>{siteConfig.name}</div>
+                        <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Founder & Senior Engineer</div>
+                      </div>
+                    </div>
+
+                    <Link
+                      to={`/blog/${myStoryPost.slug}`}
+                      className="btn btn-primary btn-sm"
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
+                    >
+                      <span>Read My Story</span>
+                      <ArrowRight size={15} />
+                    </Link>
                   </div>
                 </div>
-
-                <Link
-                  to={`/blog/${myStoryPost.slug}`}
-                  className="btn btn-primary btn-sm"
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
-                >
-                  <span>Read My Story</span>
-                  <ArrowRight size={15} />
-                </Link>
+                <PostCover src={myStoryPost.coverImage} className="post-cover--featured" />
               </div>
             </div>
           )}
@@ -281,6 +287,8 @@ export default function BlogIndex() {
             <div className="blog-grid">
               {filteredPosts.map((post) => (
                 <Link key={post.id} to={`/blog/${post.slug}`} className="blog-card">
+                  <PostCover src={post.coverImage} className="post-cover--card" />
+
                   {/* Top Meta Info */}
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.5rem' }}>
                     <span className="blog-pill">{post.category}</span>
