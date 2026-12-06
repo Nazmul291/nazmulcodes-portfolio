@@ -12,6 +12,7 @@ import {
 import type { LinksFunction, MetaFunction } from "@remix-run/node";
 import { useEffect, useState } from "react";
 import { ErrorPage } from "~/components/ErrorPage";
+import { DEFAULT_OG_IMAGE } from "~/utils/meta";
 
 import "~/styles/variables.css";
 import "~/styles/base.css";
@@ -258,11 +259,13 @@ export const meta: MetaFunction = ({ error }) => {
     },
     { property: "og:type", content: "website" },
     { property: "og:url", content: "https://www.nazmulcodes.org" },
-    { property: "og:image", content: "https://www.nazmulcodes.org/favicon.svg" },
-    { property: "og:image:alt", content: "NazmulCodes | Senior Shopify Expert & Full-Stack App Developer" },
+    { property: "og:image", content: DEFAULT_OG_IMAGE.url },
+    { property: "og:image:width", content: String(DEFAULT_OG_IMAGE.width) },
+    { property: "og:image:height", content: String(DEFAULT_OG_IMAGE.height) },
+    { property: "og:image:alt", content: DEFAULT_OG_IMAGE.alt },
     { property: "og:locale", content: "en_US" },
     // Twitter
-    { name: "twitter:card", content: "summary" },
+    { name: "twitter:card", content: "summary_large_image" },
     { name: "twitter:site", content: "@NHawlader79489" },
     { name: "twitter:creator", content: "@NHawlader79489" },
     { name: "twitter:title", content: "NazmulCodes | Senior Shopify Expert & Full-Stack App Developer" },
@@ -271,7 +274,7 @@ export const meta: MetaFunction = ({ error }) => {
       content:
         "Hire Senior Shopify Developer Nazmul Hawlader. Official Shopify Apps, custom Liquid themes, Flow automations, checkout troubleshooting & 301 SEO redirects.",
     },
-    { name: "twitter:image", content: "https://www.nazmulcodes.org/favicon.svg" },
+    { name: "twitter:image", content: DEFAULT_OG_IMAGE.url },
   ];
 };
 

@@ -25,12 +25,10 @@ import { Navbar } from '~/components/Navbar';
 import { Footer } from '~/components/Footer';
 import { AdSlot } from '~/components/AdSlot';
 import { AboutHero } from '~/components/Hero';
+import { mergeMeta } from '~/utils/meta';
 
 export const meta: MetaFunction = ({matches}) => {
-  const parentMeta = matches.flatMap((match) => match.meta ?? []);
-  return [
-    ...parentMeta,
-    
+  return mergeMeta(matches, [
     { title: 'About NazmulCodes | Technical Journey & Philosophy' },
     {
       name: 'description',
@@ -53,7 +51,7 @@ export const meta: MetaFunction = ({matches}) => {
     { property: 'og:type', content: 'profile' },
     { property: 'og:url', content: 'https://www.nazmulcodes.org/about' },
     { property: 'og:image', content: 'https://www.nazmulcodes.org/assets/images/profile/nazmul-lg.webp' },
-  ];
+  ]);
 };
 
 export default function AboutPage() {

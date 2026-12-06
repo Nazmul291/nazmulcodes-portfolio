@@ -34,13 +34,12 @@ import {
   GuruIcon,
   ArcDevIcon,
 } from '~/components/BrandIcons';
+import { mergeMeta } from '~/utils/meta';
 
 export const meta: MetaFunction = ({ matches }) => {
-  const parentMeta = matches.flatMap((match) => match.meta ?? []);
   const canonicalUrl = 'https://www.nazmulcodes.org/contact';
 
-  return [
-    ...parentMeta,
+  return mergeMeta(matches, [
     { title: 'Editorial Inquiries & Tech Consulting | NazmulCodes' },
     {
       name: 'description',
@@ -68,7 +67,7 @@ export const meta: MetaFunction = ({ matches }) => {
     { property: 'og:type', content: 'website' },
     { property: 'og:url', content: canonicalUrl },
     { property: 'og:image', content: 'https://www.nazmulcodes.org/assets/images/profile/nazmul-lg.webp' },
-  ];
+  ]);
 };
 
 export default function ContactPage() {

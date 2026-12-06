@@ -41,7 +41,7 @@ import {
   CODESPRESS_WPORG_LIVE,
 } from '~/data/codespress';
 import { joinWaitlist } from '~/models/waitlist.server';
-import { inheritedMeta } from '~/utils/meta';
+import { mergeMeta } from '~/utils/meta';
 import '~/styles/codespress.css';
 
 const TITLE = 'CodesPress: Free WordPress Block Theme for AI and SaaS';
@@ -73,10 +73,7 @@ const SECTIONS = [
 ];
 
 export const meta: MetaFunction = ({ matches }) => {
-  const parentMeta = inheritedMeta(matches);
-
-  return [
-    ...parentMeta,
+  return mergeMeta(matches, [
     { title: TITLE },
     { name: 'description', content: DESCRIPTION },
     { tagName: 'link', rel: 'canonical', href: CODESPRESS_URLS.page },
@@ -95,7 +92,7 @@ export const meta: MetaFunction = ({ matches }) => {
     { name: 'twitter:title', content: TITLE },
     { name: 'twitter:description', content: DESCRIPTION },
     { name: 'twitter:image', content: CODESPRESS_SCREENSHOT.og },
-  ];
+  ]);
 };
 
 export const action = async ({ request }: ActionFunctionArgs) => {

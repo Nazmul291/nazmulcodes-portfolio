@@ -17,7 +17,7 @@ import { Navbar } from '~/components/Navbar';
 import { Footer } from '~/components/Footer';
 import { AETHER, AETHER_PATHS, AETHER_THEME_KEY, AETHER_URLS } from '~/data/aether';
 import { createSupportRequest, SupportRateLimitError } from '~/models/supportRequest.server';
-import { inheritedMeta } from '~/utils/meta';
+import { mergeMeta } from '~/utils/meta';
 import {
   readSupportValues,
   SUPPORT_FIELDS,
@@ -32,22 +32,21 @@ import '~/styles/theme-docs.css';
 const TITLE = 'Aether Shopify Theme Support | Nazmulcodes';
 const DESCRIPTION = `Get help with the Aether Shopify theme from Nazmulcodes. Support is open 24/7, and we reply ${AETHER.responseTime}.`;
 
-export const meta: MetaFunction = ({ matches }) => [
-  ...inheritedMeta(matches),
-  { title: TITLE },
-  { name: 'description', content: DESCRIPTION },
-  { tagName: 'link', rel: 'canonical', href: AETHER_URLS.support },
-  { property: 'og:type', content: 'website' },
-  { property: 'og:site_name', content: 'NazmulCodes' },
-  { property: 'og:title', content: TITLE },
-  { property: 'og:description', content: DESCRIPTION },
-  { property: 'og:url', content: AETHER_URLS.support },
-  { property: 'og:locale', content: 'en_US' },
-  { name: 'twitter:card', content: 'summary' },
-  { name: 'twitter:site', content: '@NHawlader79489' },
-  { name: 'twitter:title', content: TITLE },
-  { name: 'twitter:description', content: DESCRIPTION },
-];
+export const meta: MetaFunction = ({ matches }) =>
+  mergeMeta(matches, [
+    { title: TITLE },
+    { name: 'description', content: DESCRIPTION },
+    { tagName: 'link', rel: 'canonical', href: AETHER_URLS.support },
+    { property: 'og:type', content: 'website' },
+    { property: 'og:site_name', content: 'NazmulCodes' },
+    { property: 'og:title', content: TITLE },
+    { property: 'og:description', content: DESCRIPTION },
+    { property: 'og:url', content: AETHER_URLS.support },
+    { property: 'og:locale', content: 'en_US' },
+    { name: 'twitter:site', content: '@NHawlader79489' },
+    { name: 'twitter:title', content: TITLE },
+    { name: 'twitter:description', content: DESCRIPTION },
+  ]);
 
 type ActionResult =
   | { ok: true; name: string; email: string; reference: string }

@@ -8,6 +8,7 @@ import { FeaturedApps } from '~/components/FeaturedApps';
 import { Footer } from '~/components/Footer';
 import { projectsData } from '~/data/projects';
 import { ProjectItem } from '~/types/project';
+import { mergeMeta } from '~/utils/meta';
 
 const ProjectEstimator = React.lazy(() =>
   import('~/components/ProjectEstimator').then((m) => ({ default: m.ProjectEstimator }))
@@ -18,13 +19,11 @@ const ProjectModal = React.lazy(() =>
 );
 
 export const meta: MetaFunction = ({ matches }) => {
-  const parentMeta = matches.flatMap((match) => match.meta ?? []);
-  return [
-    ...parentMeta,
+  return mergeMeta(matches, [
     { title: 'Case Studies & Production Architecture | NazmulCodes' },
     { name: 'description', content: 'Explore custom Shopify applications, high-performance themes, and developer tools built by Nazmul Hawlader.' },
     { tagName: 'link', rel: 'canonical', href: 'https://www.nazmulcodes.org/projects' },
-  ];
+  ]);
 };
 
 export default function Index() {

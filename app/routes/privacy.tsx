@@ -4,13 +4,12 @@ import { Shield, ArrowLeft, Cookie, ExternalLink, Lock, Eye, Mail, CheckCircle }
 import { Navbar } from "~/components/Navbar";
 import { Footer } from "~/components/Footer";
 import { siteConfig } from "~/data/siteConfig";
+import { mergeMeta } from "~/utils/meta";
 
 export const meta: MetaFunction = ({ matches }) => {
-  const parentMeta = matches.flatMap((match) => match.meta ?? []);
   const canonicalUrl = 'https://www.nazmulcodes.org/privacy';
 
-  return [
-    ...parentMeta,
+  return mergeMeta(matches, [
     { title: "Privacy Policy & Disclosures | NazmulCodes" },
     {
       name: "description",
@@ -32,7 +31,7 @@ export const meta: MetaFunction = ({ matches }) => {
     },
     { property: "og:type", content: "website" },
     { property: "og:url", content: canonicalUrl },
-  ];
+  ]);
 };
 
 export default function PrivacyPolicy() {

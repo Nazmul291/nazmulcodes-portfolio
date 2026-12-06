@@ -26,6 +26,10 @@ import {
 import { findRedirect } from '~/models/redirect.server';
 import { siteConfig } from '~/data/siteConfig';
 import { UpworkIcon } from '~/components/UpworkIcon';
+import { DEFAULT_OG_IMAGE, SITE_URL, absoluteUrl, mergeMeta } from '~/utils/meta';
+
+/** The post's cover as an absolute URL, or the site-wide default preview image. */
+const postImage = (coverImage?: string | null) => (coverImage?.trim() ? absoluteUrl(coverImage.trim()) : DEFAULT_OG_IMAGE.url);
 
 export const loader = async ({ params }: LoaderFunctionArgs) => {
   const { slug } = params;
@@ -51,39 +55,46 @@ export const loader = async ({ params }: LoaderFunctionArgs) => {
 };
 
 export const meta: MetaFunction<typeof loader> = ({ data, matches }) => {
-  const parentMeta = matches.flatMap((match) => match.meta ?? []);
   if (!data?.post) {
-    return [
-      ...parentMeta,
+    return mergeMeta(matches, [
       { title: 'Article Not Found — NazmulCodes' },
       { name: 'robots', content: 'noindex, nofollow' },
-    ];
+    ]);
   }
 
   const { post } = data;
-  const canonicalUrl = `https://www.nazmulcodes.org/blog/${post.slug}`;
+  const canonicalUrl = `${SITE_URL}/blog/${post.slug}`;
   const keywords = Array.from(new Set(post.tags)).join(', ');
-  const fullTitle = post.title.length > 50 ? post.title : `${post.title} | NazmulCodes`;
+  const fullTitle = `${post.title} | NazmulCodes`;
+  const image = postImage(post.coverImage);
 
-  return [
-    ...parentMeta,
+  return mergeMeta(matches, [
     { title: fullTitle },
     { name: 'description', content: post.excerpt },
     { name: 'keywords', content: keywords },
     { name: 'author', content: siteConfig.name },
     { name: 'robots', content: 'index, follow' },
-    { property: 'og:title', content: `${post.title} | NazmulCodes` },
+    { tagName: 'link', rel: 'canonical', href: canonicalUrl },
+    { property: 'og:title', content: fullTitle },
     { property: 'og:description', content: post.excerpt },
     { property: 'og:type', content: 'article' },
-    {
-      tagName: 'link',
-      rel: 'canonical',
-      href: canonicalUrl,
-    },
+    { property: 'og:url', content: canonicalUrl },
+    { property: 'og:image', content: image },
+    ...(image === DEFAULT_OG_IMAGE.url
+      ? [
+          { property: 'og:image:width', content: String(DEFAULT_OG_IMAGE.width) },
+          { property: 'og:image:height', content: String(DEFAULT_OG_IMAGE.height) },
+          { property: 'og:image:alt', content: DEFAULT_OG_IMAGE.alt },
+        ]
+      : [{ property: 'og:image:alt', content: post.title }]),
+    { name: 'twitter:card', content: 'summary_large_image' },
+    { name: 'twitter:title', content: fullTitle },
+    { name: 'twitter:description', content: post.excerpt },
+    { name: 'twitter:image', content: image },
     { property: 'article:published_time', content: post.createdAt },
     { property: 'article:section', content: post.category },
     { property: 'article:tag', content: post.tags.join(',') },
-  ];
+  ]);
 };
 
 export default function BlogPostDetail() {
@@ -96,6 +107,7 @@ export default function BlogPostDetail() {
     '@type': 'BlogPosting',
     headline: post.title,
     description: post.excerpt,
+    image: postImage(post.coverImage),
     datePublished: post.createdAt,
     dateModified: post.updatedAt,
     author: {

@@ -11,6 +11,7 @@ import { BlogCategoryDirectory } from '~/components/BlogCategoryDirectory';
 import { TechDigestStrip } from '~/components/TechDigestStrip';
 import type { ActionFunctionArgs, MetaFunction } from '@remix-run/node';
 import { createSubscriber } from '~/models/subscriber.server';
+import { mergeMeta } from '~/utils/meta';
 
 export const loader = async () => {
   const posts = await getPublishedPosts();
@@ -45,13 +46,11 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 };
 
 export const meta: MetaFunction = ({matches}) => {
-  const parentMeta = matches.flatMap((match) => match.meta ?? []);
-  return [
-    ...parentMeta,
+  return mergeMeta(matches, [
     { title: 'NazmulCodes | Engineering Guides & Shopify Insights' },
     { name: 'description', content: 'Bespoke Shopify Apps, Liquid Themes, and Performance Optimization.' },
     { tagName: 'link', rel: 'canonical', href: 'https://www.nazmulcodes.org/' },
-  ];
+  ]);
 };
 
 export default function Index() {

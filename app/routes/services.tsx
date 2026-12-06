@@ -9,6 +9,7 @@ import { HireSection } from '~/components/HireSection';
 import { Footer } from '~/components/Footer';
 import { projectsData } from '~/data/projects';
 import { ProjectItem } from '~/types/project';
+import { mergeMeta } from '~/utils/meta';
 
 
 const ProjectModal = React.lazy(() =>
@@ -16,13 +17,11 @@ const ProjectModal = React.lazy(() =>
 );
 
 export const meta: MetaFunction = ({ matches }) => {
-  const parentMeta = matches.flatMap((match) => match.meta ?? []);
-  return [
-    ...parentMeta,
+  return mergeMeta(matches, [
     { title: 'Engineering Consulting & Technical Audits | NazmulCodes' },
     { name: 'description', content: 'End-to-end Shopify app development, theme speed optimization, GraphQL integrations, and custom migrations.' },
     { tagName: 'link', rel: 'canonical', href: 'https://www.nazmulcodes.org/services' },
-  ];
+  ]);
 };
 
 export default function Index() {

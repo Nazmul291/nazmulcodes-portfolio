@@ -7,29 +7,28 @@ import { Footer } from '~/components/Footer';
 import { getAetherDocs } from '~/content/aetherDocs.server';
 import type { TocEntry } from '~/content/markdown.server';
 import { AETHER, AETHER_PATHS, AETHER_URLS } from '~/data/aether';
-import { inheritedMeta } from '~/utils/meta';
+import { mergeMeta } from '~/utils/meta';
 import '~/styles/theme-docs.css';
 
 const TITLE = 'Aether Shopify Theme Documentation | Nazmulcodes';
 const DESCRIPTION =
   'How to set up and use the Aether Shopify theme: theme settings, homepage sections, the supplement facts panel, subscriptions, filters, cart and troubleshooting.';
 
-export const meta: MetaFunction = ({ matches }) => [
-  ...inheritedMeta(matches),
-  { title: TITLE },
-  { name: 'description', content: DESCRIPTION },
-  { tagName: 'link', rel: 'canonical', href: AETHER_URLS.docs },
-  { property: 'og:type', content: 'article' },
-  { property: 'og:site_name', content: 'NazmulCodes' },
-  { property: 'og:title', content: TITLE },
-  { property: 'og:description', content: DESCRIPTION },
-  { property: 'og:url', content: AETHER_URLS.docs },
-  { property: 'og:locale', content: 'en_US' },
-  { name: 'twitter:card', content: 'summary' },
-  { name: 'twitter:site', content: '@NHawlader79489' },
-  { name: 'twitter:title', content: TITLE },
-  { name: 'twitter:description', content: DESCRIPTION },
-];
+export const meta: MetaFunction = ({ matches }) =>
+  mergeMeta(matches, [
+    { title: TITLE },
+    { name: 'description', content: DESCRIPTION },
+    { tagName: 'link', rel: 'canonical', href: AETHER_URLS.docs },
+    { property: 'og:type', content: 'article' },
+    { property: 'og:site_name', content: 'NazmulCodes' },
+    { property: 'og:title', content: TITLE },
+    { property: 'og:description', content: DESCRIPTION },
+    { property: 'og:url', content: AETHER_URLS.docs },
+    { property: 'og:locale', content: 'en_US' },
+    { name: 'twitter:site', content: '@NHawlader79489' },
+    { name: 'twitter:title', content: TITLE },
+    { name: 'twitter:description', content: DESCRIPTION },
+  ]);
 
 export const loader = () => getAetherDocs();
 

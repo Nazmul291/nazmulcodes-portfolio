@@ -7,6 +7,7 @@ import { Footer } from '~/components/Footer';
 import { AdSlot } from '~/components/AdSlot';
 import { getPublishedPosts } from '~/models/blog.server';
 import { siteConfig } from '~/data/siteConfig';
+import { mergeMeta } from '~/utils/meta';
 
 const BLOG_CATEGORIES = [
   'Shopify & E-Commerce',
@@ -23,7 +24,6 @@ export const loader = async () => {
 };
 
 export const meta: MetaFunction = ({ location, matches }) => {
-  const parentMeta = matches.flatMap((match) => match.meta ?? []);
   const searchParams = new URLSearchParams(location.search);
   const category = searchParams.get('category');
   const hasCategoryFilter = Boolean(category && category !== 'all');
@@ -34,18 +34,16 @@ export const meta: MetaFunction = ({ location, matches }) => {
     // URL এনকোডেড টেক্সট ডিকোড করে সুন্দর টাইটেল তৈরি
     const formattedTitle = category ? decodeURIComponent(category) : '';
 
-    return [
-      ...parentMeta,
+    return mergeMeta(matches, [
       { title: `${formattedTitle} Articles | NazmulCodes Engineering Blog` },
       { tagName: 'link', rel: 'canonical', href: canonicalUrl },
       { property: 'og:title', content: `${formattedTitle} Articles | NazmulCodes` },
       { property: 'og:type', content: 'website' },
       { property: 'og:url', content: canonicalUrl },
-    ];
+    ]);
   }
 
-  return [
-    { charSet: 'utf-8' },
+  return mergeMeta(matches, [
     { title: 'Technical Guides & Architecture Playbooks | NazmulCodes' },
     {
       name: 'description',
@@ -62,7 +60,7 @@ export const meta: MetaFunction = ({ location, matches }) => {
     },
     { property: 'og:type', content: 'website' },
     { property: 'og:url', content: canonicalUrl },
-  ];
+  ]);
 };
 
 
